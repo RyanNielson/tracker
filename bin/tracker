@@ -54,6 +54,51 @@ def most_recent_date(logs)
   end.compact.max
 end
 
+def run_types(options)
+  data_types(options[:data_dir]).each { |t| puts t }
+end
+
+def run_list(options, argv)
+  type = argv.shift
+  raise 'list requires a type' if type.nil?
+  items = load_items(options[:data_dir], type)
+  items.each do |item|
+    title = item['title']
+    puts title if title && !title.empty?
+  end
+end
+
+def run_recent(options, argv)
+  limit = 10
+  OptionParser.new do |opts|
+    opts.on('--limit N', Integer, 'Max results') { |v| limit = v }
+  end.parse!(argv)
+
+  type = argv.shift
+  raise 'recent requires a type' if type.nil?
+
+  items = load_items(options[:data_dir], type)
+  recent = items.map do |item|
+    date = most_recent_date(item['log'])
+    next if date.nil?
+    [date, item['title']]
+  end.compact.sort_by { |date, _title| -date.jd }
+
+  limit = recent.length if limit <= 0 || limit > recent.length
+
+  recent.first(limit).each do |date, title|
+    puts "#{date}  #{title}"
+  end
+end
+
+def run_stats(options)
+  data_types(options[:data_dir]).each do |type|
+    items = load_items(options[:data_dir], type)
+    log_count = items.sum { |item| item['log'].to_a.length }
+    puts "#{type}: #{items.length} items, #{log_count} logs"
+  end
+end
+
 begin
   options = { data_dir: DATA_DIR_DEFAULT }
 
@@ -73,42 +118,13 @@ begin
 
   case command
   when 'types'
-    data_types(options[:data_dir]).each { |t| puts t }
+    run_types(options)
   when 'list'
-    type = ARGV.shift
-    raise 'list requires a type' if type.nil?
-    items = load_items(options[:data_dir], type)
-    items.each do |item|
-      title = item['title']
-      puts title if title && !title.empty?
-    end
+    run_list(options, ARGV)
   when 'recent'
-    limit = 10
-    OptionParser.new do |opts|
-      opts.on('--limit N', Integer, 'Max results') { |v| limit = v }
-    end.parse!(ARGV)
-
-    type = ARGV.shift
-    raise 'recent requires a type' if type.nil?
-
-    items = load_items(options[:data_dir], type)
-    recent = items.map do |item|
-      date = most_recent_date(item['log'])
-      next if date.nil?
-      [date, item['title']]
-    end.compact.sort_by { |date, _title| -date.jd }
-
-    limit = recent.length if limit <= 0 || limit > recent.length
-
-    recent.first(limit).each do |date, title|
-      puts "#{date}  #{title}"
-    end
+    run_recent(options, ARGV)
   when 'stats'
-    data_types(options[:data_dir]).each do |type|
-      items = load_items(options[:data_dir], type)
-      log_count = items.sum { |item| item['log'].to_a.length }
-      puts "#{type}: #{items.length} items, #{log_count} logs"
-    end
+    run_stats(options)
   else
     raise "unknown command: #{command}"
   end
