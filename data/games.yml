@@ -1,16 +1,25 @@
-- title: Hollow Knight
-  released: 2017
-  platform: Switch
-  thoughts: Tight combat and beautiful atmosphere. Backtracking sometimes felt long but the world design paid off.
+- title: The Legend of Zelda: The Wind Waker
+  released: 2003
+  platform: WiiU
+  thoughts: 
   log:
-    - started: 2024-11-01
-      finished: 2024-11-20
-    - started: 2024-12-20
-      finished: 2025-01-05
-- title: Hades
-  released: 2020
-  platform: PC
-  thoughts: Great pacing and story beats between runs. Wanted a bit more weapon variety.
+    - started: 2025-02-01
+- title: Absolum
+  released: 2025
+  platform: PlayStation 5
   log:
-    - started: 2024-12-05
-      finished: 2024-12-28
+    - started: 2026-01-01
+  thoughts: Great local co-op.
+- title: Metal Gear Solid Delta: Snake Eater
+  released: 2025
+  platform: PlayStation 5
+  log:
+    - started: 2025-12-26
+  thoughts: It really likes to throw bosses at you.
+- title: The Legend of Zelda: Majora's Mask
+  released: 2000
+  platform: N64
+  thoughts:
+  log:
+    - started: 2025-10-01
+      finished: 2026-01-20
