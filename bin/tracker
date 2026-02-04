@@ -1,0 +1,120 @@
+#!/usr/bin/env ruby
+
+require 'optparse'
+require 'yaml'
+require 'date'
+
+DATA_DIR_DEFAULT = 'data'
+
+USAGE = <<~TEXT
+  Usage:
+    tracker [--data-dir DIR] <command> [args]
+
+  Commands:
+    types               List available types
+    list <type>         List titles for a type
+    recent <type>       List titles sorted by most recent finished date
+    stats               Show counts per type
+
+  Examples:
+    tracker types
+    tracker list games
+    tracker recent books --limit 5
+    tracker stats
+TEXT
+
+def data_types(data_dir)
+  Dir.glob(File.join(data_dir, '*.{yml,yaml}')).map do |path|
+    File.basename(path, File.extname(path))
+  end.sort
+end
+
+def load_items(data_dir, type)
+  path = File.join(data_dir, "#{type}.yml")
+  data = YAML.safe_load(File.read(path), permitted_classes: [Date], aliases: false)
+  data.is_a?(Array) ? data : []
+rescue Errno::ENOENT
+  raise "unknown type: #{type}"
+end
+
+def normalize_date(value)
+  case value
+  when Date
+    value
+  when String
+    Date.strptime(value, '%Y-%m-%d') rescue nil
+  else
+    nil
+  end
+end
+
+def most_recent_date(logs)
+  logs.to_a.map do |entry|
+    normalize_date(entry['finished'] || entry['started'])
+  end.compact.max
+end
+
+begin
+  options = { data_dir: DATA_DIR_DEFAULT }
+
+  OptionParser.new do |opts|
+    opts.on('--data-dir DIR', 'Path to data directory') { |v| options[:data_dir] = v }
+    opts.on('-h', '--help', 'Show help') do
+      puts USAGE
+      exit 0
+    end
+  end.order!(ARGV)
+
+  command = ARGV.shift
+  if command.nil?
+    warn USAGE
+    exit 1
+  end
+
+  case command
+  when 'types'
+    data_types(options[:data_dir]).each { |t| puts t }
+  when 'list'
+    type = ARGV.shift
+    raise 'list requires a type' if type.nil?
+    items = load_items(options[:data_dir], type)
+    items.each do |item|
+      title = item['title']
+      puts title if title && !title.empty?
+    end
+  when 'recent'
+    limit = 10
+    OptionParser.new do |opts|
+      opts.on('--limit N', Integer, 'Max results') { |v| limit = v }
+    end.parse!(ARGV)
+
+    type = ARGV.shift
+    raise 'recent requires a type' if type.nil?
+
+    items = load_items(options[:data_dir], type)
+    recent = items.map do |item|
+      date = most_recent_date(item['log'])
+      next if date.nil?
+      [date, item['title']]
+    end.compact.sort_by { |date, _title| -date.jd }
+
+    limit = recent.length if limit <= 0 || limit > recent.length
+
+    recent.first(limit).each do |date, title|
+      puts "#{date}  #{title}"
+    end
+  when 'stats'
+    data_types(options[:data_dir]).each do |type|
+      items = load_items(options[:data_dir], type)
+      log_count = items.sum { |item| item['log'].to_a.length }
+      puts "#{type}: #{items.length} items, #{log_count} logs"
+    end
+  else
+    raise "unknown command: #{command}"
+  end
+rescue StandardError => e
+  warn "error: #{e.message}"
+  warn ""
+  warn USAGE
+  exit 1
+end

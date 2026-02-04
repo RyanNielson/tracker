@@ -30,3 +30,12 @@ This repo stores personal tracking data in simple YAML files.
     - started: 2024-12-20
       finished: 2025-01-05
 ```
+
+## CLI (Ruby)
+
+```bash
+bin/tracker types
+bin/tracker list games
+bin/tracker recent books --limit 5
+bin/tracker stats
+```
